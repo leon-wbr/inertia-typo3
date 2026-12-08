@@ -222,7 +222,7 @@ final class ProductPageListener
 }
 ```
 
-In your own Extbase controllers or middlewares, use `InertiaService` directly: `render()`, `location()`, `redirect()`, `share()`, `shareOnce()`, `always()`, `optional()`, `defer()`, `merge()`, `deepMerge()`, `once()`, `scroll()`, `withErrors()`, `flash()`, `encryptHistory()` and `clearHistory()`.
+In your own Extbase controllers or middlewares, use `InertiaService` directly: `render()`, `location()`, `redirect()`, `share()`, `shareOnce()`, `always()`, `optional()`, `defer()`, `merge()`, `deepMerge()`, `once()`, `scroll()`, `withErrors()`, `flash()`, `forgetFlashed()`, `encryptHistory()` and `clearHistory()`.
 
 ### Forms and validation errors
 
@@ -250,7 +250,7 @@ The example's [contact form](example/packages/sitepackage/Classes/Middleware/Con
 
 ### Flash data
 
-`$this->inertia->flash('success', 'Saved')` (or an array) stores data for the next page the client renders. As in inertia-laravel 3.x, it is sent as the page object's `flash` key, not as a prop: read it with `usePage().flash`, or `router.on('flash', …)` for toasts. It is sent once and then cleared. Type it with `flashDataType` in `InertiaConfig`.
+`$this->inertia->flash('success', 'Saved')` (or an array) stores data for the next page the client renders. As in inertia-laravel 3.x, it is sent as the page object's `flash` key, not as a prop: read it with `usePage().flash`, or `router.on('flash', …)` for toasts. It is sent once and then cleared; it waits through redirects, `location()` responses and asset version reloads, since only a rendered page sends it. `forgetFlashed('success')` (or a list of keys) drops keys again before then. Type it with `flashDataType` in `InertiaConfig`.
 
 ### Once props
 
