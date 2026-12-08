@@ -201,7 +201,22 @@ class InertiaMiddleware extends \LeonWbr\Inertia\Middleware\InertiaMiddleware
 
 ### Page component and props
 
-Pages render the component from the site setting `inertia.component` (default `Default`) with the props `title` and `contentElements`. Listen to `BeforeInertiaPageRenderedEvent` to pick another component or add props:
+Pages render the component from the site setting `inertia.component` (default `Default`) with the props `title` and `contentElements`. `contentElements` lists the page's content elements in `colPos` 0, in backend order, each in this shape:
+
+```json
+{
+  "CType": "text",
+  "data": { "uid": 12, "header": "Welcome", "bodytext": "<p>…</p>", "image": [] },
+  "html": "<div id=\"c12\" class=\"frame frame-default\">…</div>"
+}
+```
+
+- `data` is the record as the core Record API resolves it, with camelCase keys and limited to the site setting `inertia.contentElements.properties`. Relations are resolved, dates are ISO 8601 strings, and files become `{uid, publicUrl, name, mimeType, size, title, alternative, description, width, height}`.
+- `html` is the element as TypoScript renders it (fluid_styled_content). It is the fallback for CTypes your frontend has no component for, and `null` for the CTypes in `inertia.contentElements.typedTypes`.
+
+The example's [`ContentElements.tsx`](example/packages/sitepackage/Resources/Private/src/components/ContentElements.tsx) picks a component by `CType` and renders `html` otherwise.
+
+Listen to `BeforeInertiaPageRenderedEvent` to pick another component or add props:
 
 ```php
 #[AsEventListener]
