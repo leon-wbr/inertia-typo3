@@ -12,6 +12,7 @@ use LeonWbr\Inertia\Props\OptionalProp;
 use LeonWbr\Inertia\Props\ProvidesScrollMetadata;
 use LeonWbr\Inertia\Props\ScrollMetadata;
 use LeonWbr\Inertia\Props\ScrollProp;
+use LeonWbr\Inertia\Ssr\SsrGateway;
 use LeonWbr\Inertia\Support\Header;
 use LeonWbr\Inertia\Support\Key;
 use LeonWbr\Inertia\Support\SessionKey;
@@ -21,6 +22,7 @@ use TYPO3\CMS\Core\Http\HtmlResponse;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
@@ -58,6 +60,8 @@ class InertiaService
 
     public function __construct(
         protected readonly ViewFactoryInterface $viewFactory,
+        protected readonly ?SsrGateway $ssr = null,
+        protected readonly ?PageRenderer $pageRenderer = null,
     ) {}
 
     public function setRequest(?ServerRequestInterface $request): void
@@ -138,6 +142,27 @@ class InertiaService
     public function clearHistory(bool $clear = true): void
     {
         $this->clearHistory = $clear;
+    }
+
+    /**
+     * Renders this request on the client, or every request the closure
+     * returns true for.
+     *
+     * @param bool|\Closure(ServerRequestInterface): bool $condition
+     */
+    public function disableSsr(bool|\Closure $condition = true): void
+    {
+        $this->ssr?->disable($condition);
+    }
+
+    /**
+     * Never renders these paths on the server: `account` or `account/*`.
+     *
+     * @param string|list<string> $paths
+     */
+    public function withoutSsr(string|array $paths): void
+    {
+        $this->ssr?->except($paths);
     }
 
     public function always(mixed $value): AlwaysProp
@@ -360,9 +385,14 @@ class InertiaService
             templateRootPaths: $this->templateRootPaths($request),
             request: $request,
         ));
+        $ssr = $this->ssr?->dispatch($page, $request);
+        if ($ssr !== null && $ssr->head !== '') {
+            $this->pageRenderer?->addHeaderData($ssr->head);
+        }
         $view->assignMultiple([
             'page' => $page,
             'component' => $component,
+            'ssr' => $ssr,
         ]);
 
         return new HtmlResponse($view->render($this->rootView));
