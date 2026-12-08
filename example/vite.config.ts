@@ -56,6 +56,9 @@ export default defineConfig(({ isSsrBuild }) =>
   isSsrBuild
     ? {
         plugins: [react()],
+        // public/ is TYPO3's web root, not assets to copy; walking it loops
+        // through the symlinks of the functional test instances.
+        publicDir: false,
         build: { outDir: "var/ssr" },
       }
     : {
