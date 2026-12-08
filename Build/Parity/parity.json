@@ -1,8 +1,8 @@
 {
   "$comment": "The protocol surface this adapter knows, checked by Build/Scripts/parity.mjs (see TODO.md, Keeping this list in sync). client lists every header and page field @inertiajs/core uses, with its status in TODO.md (supported, partial, missing, n/a); a name not listed here fails the check. server is inertia-laravel's surface at the audited version, written by `parity.mjs record`.",
   "audited": {
-    "date": "2026-11-03",
-    "inertiajs/inertia-laravel": "3.7.0",
+    "date": "2026-12-09",
+    "inertiajs/inertia-laravel": "3.8.0",
     "@inertiajs/core": "3.11.0"
   },
   "client": {
@@ -88,6 +88,7 @@
       "encryptHistory",
       "flash",
       "flushShared",
+      "forgetFlashed",
       "getFlashed",
       "getShared",
       "getVersion",
@@ -184,6 +185,7 @@
       "src/Ssr/SsrRenderFailed.php",
       "src/Ssr/SsrState.php",
       "src/Support/Header.php",
+      "src/Support/RequestAttribute.php",
       "src/Support/SessionKey.php",
       "src/SupportsLiveUpdates.php",
       "src/Testing/AssertableInertia.php",

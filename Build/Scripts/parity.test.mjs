@@ -24,6 +24,7 @@ const SCRIPT = join(HERE, 'parity.mjs');
 const parity = JSON.parse(readFileSync(join(HERE, '../Parity/parity.json'), 'utf8'));
 const LARAVEL = 'inertiajs/inertia-laravel';
 const CORE = '@inertiajs/core';
+const AUDITED_LARAVEL = parity.audited[LARAVEL].replaceAll('.', '\\.');
 
 // ---------------------------------------------------------------------------
 // Fakes built from parity.json, so "in sync" means "matches what we declared".
@@ -213,8 +214,8 @@ test('upstream: in sync when the latest releases are the audited ones', async ()
 test('upstream: drift on a new inertia-laravel release, with release-note links', async () => {
   const r = await runUpstream({ parity, http: fakeHttp({ laravel: '3.99.0' }) });
   assert.equal(r.drift, true);
-  assert.match(r.text, /New release: inertiajs\/inertia-laravel 3\.7\.0 -> 3\.99\.0/);
-  assert.match(r.text, /compare\/v3\.7\.0\.\.\.v3\.99\.0/);
+  assert.match(r.text, new RegExp(`New release: inertiajs/inertia-laravel ${AUDITED_LARAVEL} -> 3\\.99\\.0`));
+  assert.match(r.text, new RegExp(`compare/v${AUDITED_LARAVEL}\\.\\.\\.v3\\.99\\.0`));
 });
 
 test('upstream: drift on a new @inertiajs/core release', async () => {
@@ -227,7 +228,7 @@ test('upstream: drift on an older pinned audit, even with no surface change', as
   const audited = { ...parity.audited, [LARAVEL]: '3.6.0' };
   const r = await runUpstream({ parity, http: fakeHttp(), audited });
   assert.equal(r.drift, true);
-  assert.match(r.text, /3\.6\.0 -> 3\.7\.0/);
+  assert.match(r.text, new RegExp(`3\\.6\\.0 -> ${AUDITED_LARAVEL}`));
 });
 
 test('upstream: drift on new server API (method, header constant, file)', async () => {

@@ -281,6 +281,23 @@ class InertiaService
     }
 
     /**
+     * Removes keys from the flashed data, e.g. a message a redirect target
+     * already showed. The rest is still sent with the next page.
+     *
+     * @param \BackedEnum|\UnitEnum|string|list<\BackedEnum|\UnitEnum|string> $keys
+     */
+    public function forgetFlashed(\BackedEnum|\UnitEnum|string|array $keys, ?ServerRequestInterface $request = null): static
+    {
+        $flash = $this->getFlashed($request);
+        if ($flash !== []) {
+            $keys = array_map(Key::from(...), \is_array($keys) ? $keys : [$keys]);
+            $this->setSessionData(SessionKey::FLASH_DATA, array_diff_key($flash, array_flip($keys)) ?: null, $request);
+        }
+
+        return $this;
+    }
+
+    /**
      * Flashed data; clears it.
      *
      * @return array<string, mixed>

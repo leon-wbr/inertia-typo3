@@ -224,6 +224,20 @@ final class InertiaServiceTest extends UnitTestCase
     }
 
     #[Test]
+    public function forgottenFlashDataIsNotSent(): void
+    {
+        $inertia = $this->service();
+        $inertia->flash(['status' => 'Saved', 'level' => 'success', 'toast' => 'Hi']);
+
+        $inertia->forgetFlashed('status')->forgetFlashed(['level', 'missing']);
+
+        self::assertSame(['toast' => 'Hi'], $inertia->page('Page', [], $this->inertiaRequest())['flash']);
+
+        $inertia->flash('status', 'Saved')->forgetFlashed('status');
+        self::assertSame([], $inertia->getFlashed());
+    }
+
+    #[Test]
     public function pageWithoutARequestFails(): void
     {
         $this->expectException(\LogicException::class);

@@ -126,6 +126,40 @@ final class InertiaMiddlewareTest extends UnitTestCase
         self::assertSame(Header::INERTIA, $response->getHeaderLine('Vary'));
     }
 
+    /**
+     * As inertia-laravel 3.8.0 does: flash data waits for the page the
+     * client renders after a version reload, a location() or an empty
+     * response's redirect.
+     *
+     * @return array<string, array{string|null, \Closure(InertiaService, ServerRequestInterface): ResponseInterface}>
+     */
+    public static function responsesWithoutAPage(): array
+    {
+        return [
+            'outdated version' => ['new', static fn(): never => throw new \LogicException('must not be called', 1)],
+            'location()' => [null, static fn(InertiaService $inertia, ServerRequestInterface $request): ResponseInterface => $inertia->location('https://example.com', $request)],
+            'empty response' => [null, static fn(): ResponseInterface => new Response()],
+        ];
+    }
+
+    /**
+     * @param \Closure(InertiaService, ServerRequestInterface): ResponseInterface $handle
+     */
+    #[Test]
+    #[DataProvider('responsesWithoutAPage')]
+    public function flashDataIsKeptWhenNoPageIsRendered(?string $version, \Closure $handle): void
+    {
+        $this->inertia->flash('status', 'Saved');
+
+        $response = $this->middleware($version)->process(
+            $this->request('GET', [Header::INERTIA => 'true'] + ($version !== null ? [Header::VERSION => 'old'] : [])),
+            $this->handler(fn(ServerRequestInterface $request): ResponseInterface => $handle($this->inertia, $request)),
+        );
+
+        self::assertContains($response->getStatusCode(), [303, 409]);
+        self::assertSame(['status' => 'Saved'], $this->inertia->getFlashed());
+    }
+
     #[Test]
     public function outdatedAssetVersionForcesAFullReload(): void
     {
