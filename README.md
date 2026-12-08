@@ -11,7 +11,7 @@ Contents:
 - [Features](#features) and [requirements](#requirements)
 - [Quickstart with DDEV](#quickstart-with-ddev) and [verification](#verification)
 - [Installation in your own project](#installation-in-your-own-project)
-- [Usage](#usage): shared props, page components, forms, flash data, once props, infinite scroll, testing and settings
+- [Usage](#usage): shared props, page components, forms, flash data, once props, infinite scroll, server-side rendering, testing and settings
 - [Compared with inertia-laravel](#compared-with-inertia-laravel)
 - [Roadmap](#roadmap), [support](#support), [contributing](#contributing) and [license](#license)
 
@@ -25,6 +25,7 @@ Contents:
 - Scroll props for `<InfiniteScroll>` (`scrollProps`, the merge intent header), from TYPO3's core paginators or plain arrays.
 - Shared props, resolved lazily when a page is rendered, and shared once props.
 - History encryption and clearing flags.
+- Server-side rendering through Inertia's SSR server, falling back to client-side rendering.
 - Testing helpers for TYPO3 functional tests, like inertia-laravel's `assertInertia()`.
 - JSON request bodies parsed for Inertia forms.
 - A page plugin that renders TYPO3 pages with their content elements, through the core Record API, with TypoScript-rendered HTML as fallback.
@@ -79,8 +80,8 @@ runs everything from scratch and exits non-zero on the first failure:
 3. PHPUnit unit and functional tests (TYPO3 testing framework, SQLite), and the unit tests again with pcov, failing below the minimum line coverage set in `example/composer.json`, then mutation testing of the middleware, props and services with Infection (`composer test:mutation` in `example/`), failing below the minimum MSI in `Build/phpunit/infection.json5`;
 4. the Inertia parity check: the protocol surface in `Build/Parity/parity.json` against the installed `@inertiajs/core` (see [TODO.md](TODO.md#keeping-this-list-in-sync));
 5. ESLint, Prettier and the TypeScript 7 typecheck;
-6. a Vite production build;
-7. Playwright end-to-end tests against the site serving that build: first load, Inertia navigation, asset version mismatch, form redirects with validation errors and flash data, query strings, partial reloads, deferred, optional, merge and once props, infinite scroll, and the second language.
+6. a Vite production build and the SSR server build, and the SSR server started;
+7. Playwright end-to-end tests against the site serving that build: server-side rendering and hydration, first load, Inertia navigation, asset version mismatch, form redirects with validation errors and flash data, query strings, partial reloads, deferred, optional, merge and once props, infinite scroll, and the second language.
 
 GitHub Actions runs the same command on pushes to `main` and on pull requests. `ddev outdated` lists outdated Composer and pnpm dependencies of the example.
 
@@ -222,7 +223,7 @@ final class ProductPageListener
 }
 ```
 
-In your own Extbase controllers or middlewares, use `InertiaService` directly: `render()`, `location()`, `redirect()`, `share()`, `shareOnce()`, `always()`, `optional()`, `defer()`, `merge()`, `deepMerge()`, `once()`, `scroll()`, `withErrors()`, `flash()`, `forgetFlashed()`, `encryptHistory()` and `clearHistory()`.
+In your own Extbase controllers or middlewares, use `InertiaService` directly: `render()`, `location()`, `redirect()`, `share()`, `shareOnce()`, `always()`, `optional()`, `defer()`, `merge()`, `deepMerge()`, `once()`, `scroll()`, `withErrors()`, `flash()`, `forgetFlashed()`, `encryptHistory()`, `clearHistory()`, `disableSsr()` and `withoutSsr()`.
 
 ### Forms and validation errors
 
@@ -306,6 +307,18 @@ $event->addProp('posts', $this->inertia->scroll($posts, metadata: [
 - The items are under `data`; pass another wrapper key as the second argument. A metadata callback (`fn($value) => new ScrollMetadata(...)`) or any `ProvidesScrollMetadata` works too.
 - `->defer()` loads the first page right after the page instead of with it.
 
+### Server-side rendering
+
+With SSR, full page loads arrive as rendered HTML: TYPO3 posts the page object to Inertia's SSR server (`POST {ssrUrl}/render`), puts the returned head tags into the page's `<head>` through the `PageRenderer`, and sends the rendered body in place of the page script and mount point. Inertia visits stay JSON. When the SSR server fails or can't be reached, the page is rendered on the client as before; the adapter logs a warning and dispatches `SsrRenderFailedEvent`.
+
+1. Add an SSR entry point next to your client one, and build it with `vite build --ssr`. The example's [`ssr.tsx`](example/packages/sitepackage/Resources/Private/src/ssr.tsx) and its `build:ssr` script in [`package.json`](example/package.json) build `var/ssr/ssr.js`.
+2. Hydrate instead of rendering when the page arrives rendered: `hydrateRoot(el, <App {...props} />)` if `el.dataset.serverRendered === "true"`, as in the example's [`main.tsx`](example/packages/sitepackage/Resources/Private/src/main.tsx).
+3. Pass the SSR response to the page element in your root view: `<inertia:app page="{page}" ssr="{ssr}" />`.
+4. Run the SSR server (`node var/ssr/ssr.js`, port 13714) next to PHP, and turn on the extension setting `ssrEnabled`. With `ssrBundle` set (e.g. `var/ssr/ssr.js`), SSR is only tried while that file exists.
+5. Let the SSR head set the title: `<Head title="…">` renders `<title>`, so keep TYPO3's own title off (`config.noPageTitle = 2`, as the adapter's site set does).
+
+`$inertia->disableSsr()` renders the current request on the client (or every request a closure returns true for), and `$inertia->withoutSsr(['account', 'account/*'])` excludes paths; call them in your middleware's `share()`.
+
 ### Testing
 
 `LeonWbr\Inertia\Testing\InteractsWithInertia` is a trait for functional tests with typo3/testing-framework, like inertia-laravel's `assertInertia()`:
@@ -352,7 +365,13 @@ final class ProductsTest extends FunctionalTestCase
 | `inertia.contentElements.typedTypes` | none | CTypes your frontend renders itself; their HTML fallback is skipped |
 | `inertia.contentElements.properties` | common `tt_content` fields | Fields sent as `data`; empty sends all |
 
-The extension setting `manifestPath` (default `_assets/vite/.vite/manifest.json`) is the file whose hash is the asset version.
+| Extension setting | Default | |
+|---|---|---|
+| `manifestPath` | `_assets/vite/.vite/manifest.json` | The file whose hash is the asset version |
+| `ssrEnabled` | off | [Server-side rendering](#server-side-rendering) of full page loads |
+| `ssrUrl` | `http://127.0.0.1:13714` | The SSR server |
+| `ssrBundle` | none | Only try SSR while this file exists, relative to the project root |
+| `ssrTimeout` | `5` | Seconds to wait for the SSR server |
 
 ## Compared with inertia-laravel
 
@@ -375,7 +394,8 @@ The adapter follows [inertia-laravel](https://github.com/inertiajs/inertia-larav
 | History encryption and clearing | ✓ (also as middleware) | ✓ (flags on `InertiaService`) |
 | Testing assertions | ✓ `assertInertia()` | ✓ `InteractsWithInertia`, `AssertableInertia` |
 | Reloads and deferred props in testing assertions (`reloadOnly()`, `loadDeferredProps()`) | ✓ | – build them with `inertiaReloadRequest()` |
-| Server-side rendering | ✓ | – planned |
+| Server-side rendering (HTTP SSR server, CSR fallback, failure event, per-request and per-path opt-out) | ✓ | ✓ |
+| SSR in development through Vite (`@inertiajs/vite`), bundle health check and `inertia:*-ssr` commands | ✓ | – |
 | Live props (broadcasting) | ✓ | – |
 | Rescued deferred props (`rescue`) | ✓ | – |
 | `ProvidesInertiaProperties`, `Arrayable` and `Responsable` props | ✓ | – (`JsonSerializable` works) |
@@ -386,7 +406,6 @@ The adapter follows [inertia-laravel](https://github.com/inertiajs/inertia-larav
 
 ## Roadmap
 
-- Server-side rendering, in its own pull request.
 - Rescued deferred props and BigInt preservation, if there is demand.
 - Publishing to the TYPO3 Extension Repository.
 

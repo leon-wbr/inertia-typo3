@@ -11,6 +11,7 @@ services:
       - '../Classes/Navigation/*'
       - '../Classes/Props/*'
       - '../Classes/Settings/*'
+      - '../Classes/Ssr/SsrResponse.php'
       - '../Classes/Support/*'
       - '../Classes/Testing/*'
 

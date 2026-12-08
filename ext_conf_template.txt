@@ -1,2 +1,10 @@
 # cat=basic; type=string; label=Manifest path: Vite manifest used for the asset version, relative to the public directory or as EXT: path
 manifestPath = _assets/vite/.vite/manifest.json
+# cat=ssr; type=boolean; label=Server-side rendering: send full page loads to the Inertia SSR server; the client renders the page when it fails
+ssrEnabled = 0
+# cat=ssr; type=string; label=SSR server URL: where the Inertia SSR server listens
+ssrUrl = http://127.0.0.1:13714
+# cat=ssr; type=string; label=SSR bundle: only try SSR while this file exists, relative to the project root (e.g. var/ssr/ssr.js); empty to always try
+ssrBundle =
+# cat=ssr; type=string; label=SSR timeout: seconds to wait for the SSR server
+ssrTimeout = 5

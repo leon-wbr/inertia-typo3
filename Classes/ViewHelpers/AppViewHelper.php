@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LeonWbr\Inertia\ViewHelpers;
 
+use LeonWbr\Inertia\Ssr\SsrResponse;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -16,6 +17,9 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  * renders
  *
  *     <script data-page="app" type="application/json">{…}</script><div id="app"></div>
+ *
+ * With server-side rendering, pass ssr="{ssr}": the SSR server's body, which
+ * holds the page script and the rendered app, replaces this markup.
  */
 final class AppViewHelper extends AbstractViewHelper
 {
@@ -25,10 +29,15 @@ final class AppViewHelper extends AbstractViewHelper
     {
         $this->registerArgument('page', 'array', 'The Inertia page object', true);
         $this->registerArgument('id', 'string', 'Id of the mount element', false, 'app');
+        $this->registerArgument('ssr', SsrResponse::class, 'The SSR response, if the page was rendered on the server');
     }
 
     public function render(): string
     {
+        if ($this->arguments['ssr'] instanceof SsrResponse) {
+            return $this->arguments['ssr']->body;
+        }
+
         $id = htmlspecialchars((string)$this->arguments['id'], ENT_QUOTES | ENT_HTML5);
         $json = json_encode(
             $this->arguments['page'],
