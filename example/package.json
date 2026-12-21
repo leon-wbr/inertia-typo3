@@ -16,7 +16,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@inertiajs/react": "^3.11.0",
+    "@inertiajs/react": "^3.12.0",
     "@tailwindcss/vite": "^4.3.3",
     "html-react-parser": "^6.1.9",
     "react": "^19.3.1",
@@ -25,7 +25,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@inertiajs/core": "^3.11.0",
+    "@inertiajs/core": "^3.12.0",
     "@playwright/test": "^1.64.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
