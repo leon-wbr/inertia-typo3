@@ -110,7 +110,7 @@ Any other way of adding your script and style tags works as well. Then point the
 
 Then:
 
-1. Add the site set `leon-wbr/inertia` to your site (or a sitepackage set that depends on it). It renders every page through the page plugin.
+1. Add the site set `leon-wbr/inertia` to your site (or a sitepackage set that depends on it). It renders every page through the page plugin. TYPO3's HTML for content elements needs a `tt_content` rendering: require `typo3/cms-fluid-styled-content` and add its site set `typo3/fluid-styled-content`, or define your own.
 2. Provide a root view: a Fluid template `App.html` in a path you add to `plugin.tx_inertia.view.templateRootPaths`. It renders the page element and your entry point:
 
    ```html
@@ -206,13 +206,14 @@ Pages render the component from the site setting `inertia.component` (default `D
 ```json
 {
   "CType": "text",
-  "data": { "uid": 12, "header": "Welcome", "bodytext": "<p>…</p>", "image": [] },
+  "data": { "uid": 12, "header": "Welcome", "bodytext": "<p>…</p>" },
   "html": "<div id=\"c12\" class=\"frame frame-default\">…</div>"
 }
 ```
 
-- `data` is the record as the core Record API resolves it, with camelCase keys and limited to the site setting `inertia.contentElements.properties`. Relations are resolved, dates are ISO 8601 strings, and files become `{uid, publicUrl, name, mimeType, size, title, alternative, description, width, height}`.
-- `html` is the element as TypoScript renders it (fluid_styled_content). It is the fallback for CTypes your frontend has no component for, and `null` for the CTypes in `inertia.contentElements.typedTypes`.
+- `data` is the record as the core Record API resolves it, with camelCase keys and limited to the site setting `inertia.contentElements.properties`. It only has fields that belong to the element's type: a `text` element has no `image`. Relations are resolved, dates are ISO 8601 strings, and files become `{uid, publicUrl, name, mimeType, size, title, alternative, description, width, height}`. Related records are sent with all their fields; the setting only limits the element's own.
+- Links in `data` are not resolved: rich text keeps TYPO3's `t3://` addresses, and link fields such as `headerLink` are objects (`{url, target, class, title, additionalParams}`) with that address in `url`. In `html` they are normal URLs.
+- `html` is the element as TypoScript renders it (fluid_styled_content or your own `tt_content` definitions). It is the fallback for CTypes your frontend has no component for, and `null` for the CTypes in `inertia.contentElements.typedTypes`. Plugins that TYPO3 doesn't cache arrive in it only as an HTML comment.
 
 The example's [`ContentElements.tsx`](example/packages/sitepackage/Resources/Private/src/components/ContentElements.tsx) picks a component by `CType` and renders `html` otherwise.
 
