@@ -1,0 +1,15 @@
+# An uncached element with an uncached part inside it
+tt_content.html >
+tt_content.html = COA_INT
+tt_content.html {
+    10 = COA_INT
+    10.10 = TEXT
+    10.10.data = GP:q
+    20 = TEXT
+    20.value = !
+}
+
+# A plugin that redirects, see RedirectPlugin
+tt_content.bullets >
+tt_content.bullets = USER_INT
+tt_content.bullets.userFunc = LeonWbr\Inertia\Tests\Functional\Fixtures\Extensions\InertiaTest\Classes\RedirectPlugin->render

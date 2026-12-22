@@ -30,5 +30,6 @@ abstract class AbstractFunctionalTestCase extends FunctionalTestCase
             mkdir($siteDirectory, 0o777, true);
         }
         copy(__DIR__ . '/Fixtures/site.yaml', $siteDirectory . '/config.yaml');
+        copy(__DIR__ . '/Fixtures/setup.typoscript', $siteDirectory . '/setup.typoscript');
     }
 }

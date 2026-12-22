@@ -11,6 +11,7 @@ use LeonWbr\Inertia\Settings\PageSettings;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
+use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
@@ -57,6 +58,17 @@ class MainController extends ActionController
             $rows,
         );
 
+        // Extbase plugins leave the status and headers of their response here.
+        // A redirect goes out before the page is rendered, which would use up
+        // the errors and flash data meant for the next page.
+        $responseData = $this->request->getAttribute('frontend.response.data');
+        $status = $responseData?->getStatusCode() ?? 200;
+        /** @var array<string, string|list<string>> $headers */
+        $headers = $responseData?->getHeaders() ?? [];
+        if ($status >= 300 && $status < 400) {
+            throw new PropagateResponseException(new Response(null, $status, $headers), 1766397600);
+        }
+
         $event = new BeforeInertiaPageRenderedEvent(
             $this->request,
             $page,
@@ -72,6 +84,10 @@ class MainController extends ActionController
 
         if ($this->inertia->isInertiaRequest($this->request)) {
             // A JSON page object replaces the whole TYPO3 page.
+            $response = $response->withStatus($status);
+            foreach ($headers as $name => $value) {
+                $response = $response->withHeader($name, $value);
+            }
             throw new PropagateResponseException($response, 1762160010);
         }
 
