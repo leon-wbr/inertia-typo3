@@ -412,10 +412,12 @@ class InertiaService
     protected function pullSessionArray(string $key, ?ServerRequestInterface $request = null): array
     {
         $value = $this->getSessionData($key, $request);
-        if (!is_array($value) || $value === []) {
+        if (!\is_array($value)) {
             return [];
         }
-        $this->setSessionData($key, null, $request);
+        if ($value !== []) {
+            $this->setSessionData($key, null, $request);
+        }
 
         return $value;
     }
