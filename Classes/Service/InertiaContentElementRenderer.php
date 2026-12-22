@@ -39,9 +39,9 @@ class InertiaContentElementRenderer
         bool $useCamelCase = true,
         bool $renderHtml = true,
     ): array {
-        $properties = $this->recordFactory
-            ->createResolvedRecordFromDatabaseRow('tt_content', $record)
-            ->toArray();
+        $properties = $this->withoutPasswords(
+            $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $record),
+        );
 
         if ($allowProperties !== []) {
             $properties = array_intersect_key($properties, array_flip($allowProperties));
@@ -70,6 +70,24 @@ class InertiaContentElementRenderer
     }
 
     /**
+     * A relation to fe_users would otherwise send the password hashes.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function withoutPasswords(RecordInterface $record): array
+    {
+        /** @var array<string, array{columns?: array<array-key, array{config?: array{type?: string}}>}> $tca */
+        $tca = $GLOBALS['TCA'] ?? [];
+        $columns = $tca[$record->getMainType()]['columns'] ?? [];
+
+        return array_filter(
+            $record->toArray(),
+            static fn(int|string $field): bool => ($columns[$field]['config']['type'] ?? '') !== 'password',
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
      * Resolves records, collections and files into plain arrays that can be
      * JSON encoded.
      */
@@ -80,7 +98,7 @@ class InertiaContentElementRenderer
         }
 
         if ($value instanceof RecordInterface) {
-            return $this->normalize($value->toArray());
+            return $this->normalize($this->withoutPasswords($value));
         }
 
         if ($value instanceof \DateTimeInterface) {
