@@ -2,7 +2,7 @@
 // Vite's index.html. It is a no-op in production builds.
 import "@vitejs/plugin-react/preamble";
 import { createInertiaApp, type ResolvedComponent } from "@inertiajs/react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 
 import "./index.css";
 
@@ -19,6 +19,11 @@ void createInertiaApp({
     return (await page()).default;
   },
   setup({ el, App, props }) {
-    createRoot(el).render(<App {...props} />);
+    // With SSR (see ssr.tsx), TYPO3 sent the rendered page: hydrate it.
+    if (el.dataset.serverRendered === "true") {
+      hydrateRoot(el, <App {...props} />);
+    } else {
+      createRoot(el).render(<App {...props} />);
+    }
   },
 });

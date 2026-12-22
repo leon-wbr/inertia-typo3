@@ -34,6 +34,13 @@ $GLOBALS['TYPO3_CONF_VARS'] = array_replace_recursive($GLOBALS['TYPO3_CONF_VARS'
         'displayErrors' => 1,
     ],
     'EXTENSIONS' => [
+        'inertia' => [
+            // Server-side rendering once `pnpm build:ssr` built the SSR
+            // server and it runs (`node var/ssr/ssr.js`, as `ddev verify`
+            // does); the client renders the pages otherwise.
+            'ssrEnabled' => '1',
+            'ssrBundle' => 'var/ssr/ssr.js',
+        ],
         'vite_asset_collector' => [
             // The Vite dev server writes var/vite-dev-server while it runs
             // (see vite.config.ts). Without it, TYPO3 serves the production

@@ -50,17 +50,28 @@ function devServerFlag(): Plugin {
 }
 
 // Entrypoints come from Configuration/ViteEntrypoints.json in each
-// installed TYPO3 extension (vite-plugin-typo3).
-export default defineConfig({
-  plugins: [typo3(), react(), tailwindcss(), devServerFlag()],
-  resolve: {
-    // vite-plugin-typo3 defaults this to true, which breaks resolving the
-    // dependencies of packages in pnpm's symlinked node_modules.
-    preserveSymlinks: false,
-  },
-  server: {
-    watch: {
-      ignored: ignoredByWatcher,
-    },
-  },
-});
+// installed TYPO3 extension (vite-plugin-typo3). `pnpm build:ssr` builds
+// the SSR server instead, to var/ssr/ssr.js.
+export default defineConfig(({ isSsrBuild }) =>
+  isSsrBuild
+    ? {
+        plugins: [react()],
+        // public/ is TYPO3's web root, not assets to copy; walking it loops
+        // through the symlinks of the functional test instances.
+        publicDir: false,
+        build: { outDir: "var/ssr" },
+      }
+    : {
+        plugins: [typo3(), react(), tailwindcss(), devServerFlag()],
+        resolve: {
+          // vite-plugin-typo3 defaults this to true, which breaks resolving the
+          // dependencies of packages in pnpm's symlinked node_modules.
+          preserveSymlinks: false,
+        },
+        server: {
+          watch: {
+            ignored: ignoredByWatcher,
+          },
+        },
+      },
+);

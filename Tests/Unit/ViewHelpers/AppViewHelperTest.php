@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LeonWbr\Inertia\Tests\Unit\ViewHelpers;
 
+use LeonWbr\Inertia\Ssr\SsrResponse;
 use LeonWbr\Inertia\ViewHelpers\AppViewHelper;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -16,7 +17,7 @@ final class AppViewHelperTest extends UnitTestCase
     private function render(array $arguments): string
     {
         $viewHelper = new AppViewHelper();
-        $viewHelper->setArguments($arguments + ['id' => 'app']);
+        $viewHelper->setArguments($arguments + ['id' => 'app', 'ssr' => null]);
 
         return $viewHelper->render();
     }
@@ -53,6 +54,15 @@ final class AppViewHelperTest extends UnitTestCase
         self::assertSame(
             '<script data-page="root" type="application/json">[]</script><div id="root"></div>',
             $this->render(['page' => [], 'id' => 'root']),
+        );
+    }
+
+    #[Test]
+    public function aServerRenderedBodyReplacesTheMarkup(): void
+    {
+        self::assertSame(
+            '<div data-server-rendered="true" id="app"><h1>Home</h1></div>',
+            $this->render(['page' => [], 'ssr' => new SsrResponse('', '<div data-server-rendered="true" id="app"><h1>Home</h1></div>')]),
         );
     }
 }

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace LeonWbr\Inertia\Tests\Unit\Service;
 
 use LeonWbr\Inertia\Service\InertiaService;
+use LeonWbr\Inertia\Ssr\SsrGateway;
+use LeonWbr\Inertia\Ssr\SsrResponse;
 use LeonWbr\Inertia\Support\Header;
 use LeonWbr\Inertia\Support\SessionKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
 use TYPO3\CMS\Core\View\ViewInterface;
@@ -138,6 +141,47 @@ final class InertiaServiceTest extends UnitTestCase
 
         self::assertSame('<div id="app"></div>', (string)$response->getBody());
         self::assertStringStartsWith('text/html', $response->getHeaderLine('Content-Type'));
+    }
+
+    #[Test]
+    public function fullPageLoadsAreRenderedOnTheServerWithSsr(): void
+    {
+        $request = new ServerRequest('https://example.org/', 'GET');
+        $ssr = new SsrResponse('<title inertia>Home</title>', '<div data-server-rendered="true" id="app"></div>');
+        $gateway = $this->createMock(SsrGateway::class);
+        $gateway->expects(self::once())->method('dispatch')->with(self::callback(
+            static fn(array $page): bool => $page['component'] === 'Page',
+        ), $request)->willReturn($ssr);
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer->expects(self::once())->method('addHeaderData')->with('<title inertia>Home</title>');
+
+        $view = $this->createMock(ViewInterface::class);
+        $view->expects(self::once())->method('assignMultiple')->with(self::callback(
+            static fn(array $variables): bool => $variables['ssr'] === $ssr,
+        ))->willReturnSelf();
+        $viewFactory = $this->createStub(ViewFactoryInterface::class);
+        $viewFactory->method('create')->willReturn($view);
+
+        (new InertiaService($viewFactory, $gateway, $pageRenderer))->render('Page', [], $request);
+    }
+
+    #[Test]
+    public function inertiaRequestsAndClientRenderedPagesAddNoHead(): void
+    {
+        $gateway = $this->createMock(SsrGateway::class);
+        $gateway->expects(self::once())->method('dispatch')->willReturn(null);
+        $gateway->expects(self::once())->method('disable')->with(true);
+        $gateway->expects(self::once())->method('except')->with(['account/*']);
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer->expects(self::never())->method('addHeaderData');
+        $viewFactory = $this->createStub(ViewFactoryInterface::class);
+        $viewFactory->method('create')->willReturn($this->createStub(ViewInterface::class));
+
+        $service = new InertiaService($viewFactory, $gateway, $pageRenderer);
+        $service->render('Page', [], $this->inertiaRequest());
+        $service->render('Page', [], new ServerRequest('https://example.org/', 'GET'));
+        $service->disableSsr();
+        $service->withoutSsr(['account/*']);
     }
 
     #[Test]
