@@ -251,11 +251,26 @@ final class InertiaMiddlewareTest extends UnitTestCase
 
         $second = $this->handler(fn(ServerRequestInterface $request): ResponseInterface => $this->inertia->render('Page', [], $request));
         $response = $middleware->process($this->request('GET', $headers), $second);
+        /** @var array<string, mixed> $page */
         $page = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(['errors' => []], $page['props']);
         self::assertArrayNotHasKey('encryptHistory', $page);
         self::assertArrayNotHasKey('clearHistory', $page);
+    }
+
+    #[Test]
+    public function versionSeesTheCurrentRequest(): void
+    {
+        $middleware = new class ($this->inertia, $this->createStub(ExtensionConfiguration::class)) extends InertiaMiddleware {
+            public function version(ServerRequestInterface $request): string
+            {
+                return $this->inertia->getRequest() === $request ? 'current' : 'stale';
+            }
+        };
+        $middleware->process($this->request('GET'), $this->handler(static fn(): ResponseInterface => new HtmlResponse('ok')));
+
+        self::assertSame('current', $this->inertia->getVersion());
     }
 
     /**

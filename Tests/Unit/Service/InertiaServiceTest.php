@@ -119,18 +119,19 @@ final class InertiaServiceTest extends UnitTestCase
     public function beginForgetsWhatThePreviousRequestConfigured(): void
     {
         $service = $this->service();
-        $service->begin($this->inertiaRequest('https://example.org/first'), 'v1', 'First');
+        $service->begin($this->inertiaRequest('https://example.org/first'), 'First');
+        $service->setVersion('v1');
         $service->share('user', 'Ada');
         $service->encryptHistory();
         $service->clearHistory();
         $service->flash('status', 'Saved');
 
         $second = $this->inertiaRequest('https://example.org/second');
-        $service->begin($second, 'v2', 'App');
+        $service->begin($second);
         $page = $service->page('Page');
 
         self::assertSame($second, $service->getRequest());
-        self::assertSame('v2', $page['version']);
+        self::assertSame('', $page['version']);
         self::assertSame('App', $service->getRootView());
         self::assertSame('{}', json_encode($page['props']));
         self::assertArrayNotHasKey('encryptHistory', $page);

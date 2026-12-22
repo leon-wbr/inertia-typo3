@@ -45,7 +45,8 @@ class InertiaMiddleware implements MiddlewareInterface
     {
         $request = $this->parseJsonBody($request);
 
-        $this->inertia->begin($request, $this->version($request), $this->rootView);
+        $this->inertia->begin($request, $this->rootView);
+        $this->inertia->setVersion($this->version($request));
         $this->inertia->share([
             'errors' => $this->inertia->always(fn(ServerRequestInterface $request): object => $this->resolveValidationErrors($request)),
         ]);

@@ -67,10 +67,10 @@ class InertiaService
      * inherit them. Session data (flashed errors and data) is kept: it is
      * meant to outlast the request.
      */
-    public function begin(ServerRequestInterface $request, ?string $version = null, string $rootView = 'App'): void
+    public function begin(ServerRequestInterface $request, string $rootView = 'App'): void
     {
         $this->request = $request;
-        $this->version = $version;
+        $this->version = null;
         $this->rootView = $rootView;
         $this->sharedProps = [];
         $this->encryptHistory = false;

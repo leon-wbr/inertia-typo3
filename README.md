@@ -224,7 +224,7 @@ final class ProductPageListener
 
 In your own Extbase controllers or middlewares, use `InertiaService` directly: `render()`, `location()`, `redirect()`, `share()`, `shareOnce()`, `always()`, `optional()`, `defer()`, `merge()`, `deepMerge()`, `once()`, `scroll()`, `withErrors()`, `flash()`, `encryptHistory()` and `clearHistory()`.
 
-The adapter's middleware (`leon-wbr/inertia`) starts each request with a clean service: it forgets the shared props and history flags of the previous request. A middleware that shares props has to run after it; flashed errors and data are kept, because they live in the session.
+The adapter's middleware (`leon-wbr/inertia`) starts each request with a clean service: it forgets the shared props and history flags of the previous request. A middleware that shares props has to run after it, and flags set before it are lost, such as `clearHistory()` in a listener for TYPO3's logout event. A sub-request clears the service too, so share props again before you render a page after one. Flashed errors and data are kept, because they live in the session.
 
 ### Forms and validation errors
 
