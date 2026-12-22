@@ -8,3 +8,8 @@ tt_content.html {
     20 = TEXT
     20.value = !
 }
+
+# A plugin that redirects, see RedirectPlugin
+tt_content.bullets >
+tt_content.bullets = USER_INT
+tt_content.bullets.userFunc = LeonWbr\Inertia\Tests\Functional\Fixtures\Extensions\InertiaTest\Classes\RedirectPlugin->render

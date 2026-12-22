@@ -22,3 +22,5 @@ parameters:
   typo3:
     requestGetAttributeMapping:
       inertia: LeonWbr\Inertia\Service\InertiaService
+      frontend.page.parts: TYPO3\CMS\Frontend\Page\PageParts
+      frontend.response.data: TYPO3\CMS\Frontend\Response\ResponseData

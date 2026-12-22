@@ -9,3 +9,6 @@ services:
 
   LeonWbr\Inertia\Tests\Functional\Fixtures\Extensions\InertiaTest\Classes\FormMiddleware:
     public: true
+
+  LeonWbr\Inertia\Tests\Functional\Fixtures\Extensions\InertiaTest\Classes\RedirectPlugin:
+    public: true

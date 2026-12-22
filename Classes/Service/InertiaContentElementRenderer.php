@@ -97,9 +97,10 @@ class InertiaContentElementRenderer
         return (string)preg_replace_callback(
             '/<!--(INT_SCRIPT\.[0-9a-f]{32})-->/',
             function (array $matches) use ($pageParts, $request): string {
-                /** @var array{type: string, conf: array<mixed>, cObjData: string, content: string, postUserFunc: string}|null $part */
-                $part = array_column($pageParts->getNotCachedContentElementRegistry(), null, 'substKey')[$matches[1]] ?? null;
-                if ($part === null) {
+                /** @var list<array{substKey?: string|null, type: string, conf: array<mixed>, cObjData: string, content: string, postUserFunc: string}> $parts */
+                $parts = $pageParts->getNotCachedContentElementRegistry();
+                $part = current(array_filter($parts, static fn(array $part): bool => ($part['substKey'] ?? null) === $matches[1]));
+                if ($part === false) {
                     return '';
                 }
 
@@ -109,12 +110,14 @@ class InertiaContentElementRenderer
                 $state = unserialize($part['cObjData'], ['allowed_classes' => false]);
                 $partCObj->updateState($state);
 
-                return $this->renderUncachedParts((string)match ($part['type']) {
+                $content = match ($part['type']) {
                     'COA' => $partCObj->cObjGetSingle('COA', $part['conf']),
                     'FUNC' => $partCObj->cObjGetSingle('USER', $part['conf']),
                     'POSTUSERFUNC' => $partCObj->callUserFunction($part['postUserFunc'], $part['conf'], $part['content']),
                     default => '',
-                }, $partCObj);
+                };
+
+                return $this->renderUncachedParts(\is_scalar($content) ? (string)$content : '', $partCObj);
             },
             $html,
         );

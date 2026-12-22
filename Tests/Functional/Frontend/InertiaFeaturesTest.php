@@ -80,6 +80,22 @@ final class InertiaFeaturesTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function redirectsOfUncachedPluginsReachTheClientWithTheirErrors(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('tt_content')
+            ->update('tt_content', ['CType' => 'bullets'], ['uid' => 2]);
+
+        $url = 'https://website.local/visible';
+        foreach ([$this->inertiaRequest($url), new InternalRequest($url)] as $request) {
+            $response = $this->executeFrontendSubRequest($request);
+
+            self::assertSame(303, $response->getStatusCode());
+            self::assertSame('/visible/child', $response->getHeaderLine('Location'));
+            $this->visit(self::sessionCookie($response))->where('errors.name', 'Enter your name.');
+        }
+    }
+
+    #[Test]
     public function errorsArriveAfterTheRedirectAndAreThenCleared(): void
     {
         $cookie = self::sessionCookie($this->post(['name' => '']));
