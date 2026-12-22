@@ -70,7 +70,8 @@ class InertiaContentElementRenderer
     }
 
     /**
-     * A relation to fe_users would otherwise send the password hashes.
+     * A relation to fe_users or be_users would otherwise send the password
+     * hashes, and secrets that TCA doesn't mark as such.
      *
      * @return array<array-key, mixed>
      */
@@ -82,7 +83,8 @@ class InertiaContentElementRenderer
 
         return array_filter(
             $record->toArray(),
-            static fn(int|string $field): bool => ($columns[$field]['config']['type'] ?? '') !== 'password',
+            static fn(int|string $field): bool => ($columns[$field]['config']['type'] ?? '') !== 'password'
+                && !\in_array($field, ['mfa', 'felogin_forgotHash'], true),
             ARRAY_FILTER_USE_KEY,
         );
     }
