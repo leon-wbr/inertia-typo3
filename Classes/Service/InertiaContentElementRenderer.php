@@ -8,7 +8,10 @@ use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\FileReference;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Frontend\Cache\CacheInstruction;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
+use TYPO3\CMS\Frontend\Page\PageParts;
 
 /**
  * Turns a tt_content row into an Inertia-friendly array:
@@ -55,11 +58,11 @@ class InertiaContentElementRenderer
 
         $html = null;
         if ($renderHtml) {
-            $html = $cObj->cObjGetSingle('RECORDS', [
+            $html = $this->renderUncachedParts($cObj->cObjGetSingle('RECORDS', [
                 'tables' => 'tt_content',
                 'source' => (string)$record['uid'],
                 'dontCheckPid' => '1',
-            ]);
+            ]), $cObj);
         }
 
         return [
@@ -67,6 +70,54 @@ class InertiaContentElementRenderer
             'data' => $properties,
             'html' => $html,
         ];
+    }
+
+    /**
+     * TYPO3 leaves an HTML comment for each uncached part (USER_INT, COA_INT,
+     * uncached Extbase plugins) and fills it in once the page is complete. It
+     * can't find the comments inside JSON, so they are filled in here, as
+     * RequestHandler does it, and the result must not enter the page cache.
+     */
+    private function renderUncachedParts(string $html, ContentObjectRenderer $cObj): string
+    {
+        if (!str_contains($html, '<!--INT_SCRIPT.')) {
+            return $html;
+        }
+
+        $request = $cObj->getRequest();
+        $pageParts = $request->getAttribute('frontend.page.parts');
+        if (!$pageParts instanceof PageParts) {
+            return $html;
+        }
+        $cacheInstruction = $request->getAttribute('frontend.cache.instruction');
+        if ($cacheInstruction instanceof CacheInstruction) {
+            $cacheInstruction->disableCache('EXT:inertia: a content element has uncached parts');
+        }
+
+        return (string)preg_replace_callback(
+            '/<!--(INT_SCRIPT\.[0-9a-f]{32})-->/',
+            function (array $matches) use ($pageParts, $request): string {
+                /** @var array{type: string, conf: array<mixed>, cObjData: string, content: string, postUserFunc: string}|null $part */
+                $part = array_column($pageParts->getNotCachedContentElementRegistry(), null, 'substKey')[$matches[1]] ?? null;
+                if ($part === null) {
+                    return '';
+                }
+
+                $partCObj = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+                $partCObj->setRequest($request);
+                /** @var array<string, mixed> $state */
+                $state = unserialize($part['cObjData'], ['allowed_classes' => false]);
+                $partCObj->updateState($state);
+
+                return $this->renderUncachedParts((string)match ($part['type']) {
+                    'COA' => $partCObj->cObjGetSingle('COA', $part['conf']),
+                    'FUNC' => $partCObj->cObjGetSingle('USER', $part['conf']),
+                    'POSTUSERFUNC' => $partCObj->callUserFunction($part['postUserFunc'], $part['conf'], $part['content']),
+                    default => '',
+                }, $partCObj);
+            },
+            $html,
+        );
     }
 
     /**
