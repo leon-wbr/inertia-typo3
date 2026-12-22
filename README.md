@@ -313,11 +313,13 @@ With SSR, full page loads arrive as rendered HTML: TYPO3 posts the page object t
 
 1. Add an SSR entry point next to your client one, and build it with `vite build --ssr`. The example's [`ssr.tsx`](example/packages/sitepackage/Resources/Private/src/ssr.tsx) and its `build:ssr` script in [`package.json`](example/package.json) build `var/ssr/ssr.js`.
 2. Hydrate instead of rendering when the page arrives rendered: `hydrateRoot(el, <App {...props} />)` if `el.dataset.serverRendered === "true"`, as in the example's [`main.tsx`](example/packages/sitepackage/Resources/Private/src/main.tsx).
-3. Pass the SSR response to the page element in your root view: `<inertia:app page="{page}" ssr="{ssr}" />`.
-4. Run the SSR server (`node var/ssr/ssr.js`, port 13714) next to PHP, and turn on the extension setting `ssrEnabled`. With `ssrBundle` set (e.g. `var/ssr/ssr.js`), SSR is only tried while that file exists.
+3. Pass the SSR response to the page element in your root view: `<inertia:app page="{page}" ssr="{ssr}" />`. Without `ssr`, the SSR server still renders every full page load, but only its head tags are used.
+4. Run the SSR server (`node var/ssr/ssr.js`, port 13714) next to PHP, and turn on the extension setting `ssrEnabled`. With `ssrBundle` set (e.g. `var/ssr/ssr.js`), SSR is only tried while that file exists. The example's server listens on `127.0.0.1` only. A server in another container needs `host: "0.0.0.0"` in `ssr.tsx`; keep its port off the public network, because anyone who reaches it can stop the server through `/shutdown`.
 5. Let the SSR head set the title: `<Head title="…">` renders `<title>`, so keep TYPO3's own title off (`config.noPageTitle = 2`, as the adapter's site set does).
 
 `$inertia->disableSsr()` renders the current request on the client (or every request a closure returns true for), and `$inertia->withoutSsr(['account', 'account/*'])` excludes paths; call them in your middleware's `share()`.
+
+The SSR head only reaches pages that TYPO3 renders. When you call `render()` in a middleware, its title and meta tags are missing until the client has loaded.
 
 ### Testing
 
@@ -371,7 +373,7 @@ final class ProductsTest extends FunctionalTestCase
 | `ssrEnabled` | off | [Server-side rendering](#server-side-rendering) of full page loads |
 | `ssrUrl` | `http://127.0.0.1:13714` | The SSR server |
 | `ssrBundle` | none | Only try SSR while this file exists, relative to the project root |
-| `ssrTimeout` | `5` | Seconds to wait for the SSR server |
+| `ssrTimeout` | `5` | Seconds to wait for the SSR server; `0` waits without a limit |
 
 ## Compared with inertia-laravel
 

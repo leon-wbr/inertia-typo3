@@ -48,7 +48,7 @@ final class SsrGatewayTest extends UnitTestCase
         $this->sent = $sent;
         $stack->push(Middleware::history($sent));
         $clientFactory = $this->createStub(GuzzleClientFactory::class);
-        $clientFactory->method('getClient')->willReturn(new Client(['handler' => $stack]));
+        $clientFactory->method('getClient')->willReturn(new Client(['handler' => $stack, 'proxy' => 'http://proxy.example:3128']));
 
         $extensionConfiguration = $this->createStub(ExtensionConfiguration::class);
         $extensionConfiguration->method('get')->willReturn($settings);
@@ -99,6 +99,7 @@ final class SsrGatewayTest extends UnitTestCase
         self::assertSame('http://ssr:13714/render', (string)$this->firstSent()['request']->getUri());
         self::assertSame(self::PAGE, json_decode((string)$this->firstSent()['request']->getBody(), true));
         self::assertSame(2.0, $this->firstSent()['options']['timeout']);
+        self::assertSame('', $this->firstSent()['options']['proxy']);
         self::assertSame([], $this->events);
     }
 
@@ -141,20 +142,31 @@ final class SsrGatewayTest extends UnitTestCase
     }
 
     #[Test]
+    public function aMalformedServerUrlFallsBackToTheClientAndIsReported(): void
+    {
+        $ssr = $this->gateway([], ['ssrEnabled' => '1', 'ssrUrl' => 'http://:13714'])->dispatch(self::PAGE, $this->request());
+
+        self::assertNull($ssr);
+        self::assertCount(1, $this->events);
+        self::assertInstanceOf(SsrRenderFailedEvent::class, $this->events[0]);
+    }
+
+    #[Test]
     public function anErrorWithoutABodyIsStillReported(): void
     {
         $this->gateway([new Response(502, [], 'Bad Gateway')])->dispatch(self::PAGE, $this->request());
 
         self::assertInstanceOf(SsrRenderFailedEvent::class, $this->events[0]);
-        self::assertSame('HTTP 502', $this->events[0]->error);
+        self::assertSame('HTTP 502 without a rendered page', $this->events[0]->error);
         self::assertSame('unknown', $this->events[0]->type);
     }
 
     #[Test]
-    public function anAnswerWithoutABodyIsIgnored(): void
+    public function anAnswerWithoutARenderedPageIsReported(): void
     {
-        self::assertNull($this->gateway([new Response(200, [], '{"status":"OK"}')])->dispatch(self::PAGE, $this->request()));
-        self::assertSame([], $this->events);
+        self::assertNull($this->gateway([new Response(200, [], '{"status":"NOT_FOUND"}')])->dispatch(self::PAGE, $this->request()));
+        self::assertInstanceOf(SsrRenderFailedEvent::class, $this->events[0]);
+        self::assertSame('HTTP 200 without a rendered page', $this->events[0]->error);
     }
 
     #[Test]
@@ -181,6 +193,7 @@ final class SsrGatewayTest extends UnitTestCase
             'below a wildcard' => ['https://example.org/admin/users/', false],
             'other path' => ['https://example.org/accounts', true],
             'root' => ['https://example.org/', true],
+            'percent-encoded path' => ['https://example.org/%D0%BE-%D0%BD%D0%B0%D1%81', false],
         ];
     }
 
@@ -190,7 +203,7 @@ final class SsrGatewayTest extends UnitTestCase
     {
         $gateway = $this->gateway([self::rendered()]);
         $gateway->except('/account');
-        $gateway->except(['admin/*']);
+        $gateway->except(['admin/*', 'о-нас']);
 
         self::assertSame($rendered, $gateway->dispatch(self::PAGE, $this->request($uri)) !== null);
     }

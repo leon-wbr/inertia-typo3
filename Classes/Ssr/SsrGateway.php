@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace LeonWbr\Inertia\Ssr;
 
-use GuzzleHttp\Exception\GuzzleException;
 use LeonWbr\Inertia\Event\SsrRenderFailedEvent;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -53,20 +52,18 @@ class SsrGateway implements LoggerAwareInterface
                 'json' => $page,
                 'timeout' => $settings['ssrTimeout'],
                 'http_errors' => false,
+                'proxy' => '',
             ]);
-        } catch (GuzzleException $e) {
+        } catch (\Throwable $e) {
             $this->fail($page, ['error' => $e->getMessage(), 'type' => 'connection']);
 
             return null;
         }
 
         $data = json_decode((string)$response->getBody(), true);
-        if ($response->getStatusCode() >= 400) {
-            $this->fail($page, \is_array($data) ? $data : ['error' => 'HTTP ' . $response->getStatusCode()]);
+        if ($response->getStatusCode() >= 400 || !\is_array($data) || !\is_string($data['body'] ?? null)) {
+            $this->fail($page, (\is_array($data) ? $data : []) + ['error' => 'HTTP ' . $response->getStatusCode() . ' without a rendered page']);
 
-            return null;
-        }
-        if (!\is_array($data) || !\is_string($data['body'] ?? null)) {
             return null;
         }
 
@@ -106,7 +103,7 @@ class SsrGateway implements LoggerAwareInterface
             return false;
         }
 
-        $path = trim($request->getUri()->getPath(), '/');
+        $path = trim(rawurldecode($request->getUri()->getPath()), '/');
         foreach ($this->except as $pattern) {
             if (fnmatch(trim($pattern, '/'), $path)) {
                 return false;

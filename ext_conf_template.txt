@@ -4,7 +4,7 @@ manifestPath = _assets/vite/.vite/manifest.json
 ssrEnabled = 0
 # cat=ssr; type=string; label=SSR server URL: where the Inertia SSR server listens
 ssrUrl = http://127.0.0.1:13714
-# cat=ssr; type=string; label=SSR bundle: only try SSR while this file exists, relative to the project root (e.g. var/ssr/ssr.js); empty to always try
+# cat=ssr; type=string; label=SSR bundle: only try SSR while this file exists, relative to the project root (e.g. var/ssr/ssr.js), empty to always try
 ssrBundle =
-# cat=ssr; type=string; label=SSR timeout: seconds to wait for the SSR server
+# cat=ssr; type=string; label=SSR timeout: seconds to wait for the SSR server, 0 waits without a limit
 ssrTimeout = 5

@@ -16,6 +16,11 @@ if [ -f var/vite-dev-server ]; then
   exit 1
 fi
 
+if curl --silent --output /dev/null http://127.0.0.1:13714/health; then
+  echo "An SSR server is already running on port 13714. Stop it: verify tests the one it builds." >&2
+  exit 1
+fi
+
 step "Setup"
 "$ROOT/Build/Scripts/setup-example.sh"
 
