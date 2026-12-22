@@ -87,6 +87,22 @@ final class InertiaContentElementRendererTest extends UnitTestCase
     }
 
     #[Test]
+    public function passwordFieldsOfRelatedRecordsAreLeftOut(): void
+    {
+        $GLOBALS['TCA'] = ['fe_users' => ['columns' => [
+            'username' => ['config' => ['type' => 'input']],
+            'password' => ['config' => ['type' => 'password']],
+        ]]];
+        $user = $this->createStub(RecordInterface::class);
+        $user->method('getMainType')->willReturn('fe_users');
+        $user->method('toArray')->willReturn(['username' => 'ada', 'password' => '$argon2i$hash']);
+
+        $result = $this->renderer(['authors' => new \ArrayIterator([$user])])->renderRecord(self::ROW, $this->cObj());
+
+        self::assertSame([['username' => 'ada']], $result['data']['authors']);
+    }
+
+    #[Test]
     public function relationsAndDatesBecomePlainValues(): void
     {
         $related = $this->createStub(RecordInterface::class);
