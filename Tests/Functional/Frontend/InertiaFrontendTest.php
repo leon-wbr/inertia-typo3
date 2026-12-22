@@ -116,6 +116,20 @@ final class InertiaFrontendTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function uncachedElementsAreRenderedForEveryRequest(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('tt_content')
+            ->update('tt_content', ['CType' => 'html'], ['uid' => 2]);
+
+        foreach (['one', 'two'] as $q) {
+            $uri = 'https://website.local/visible?q=' . $q;
+            $this->inertiaVisit($uri)->where('contentElements.1.html', $q . '!');
+            $this->assertInertia($this->executeFrontendSubRequest(new InternalRequest($uri)))
+                ->where('contentElements.1.html', $q . '!');
+        }
+    }
+
+    #[Test]
     public function pagesStayInThePageCache(): void
     {
         $this->executeFrontendSubRequest(new InternalRequest('https://website.local/visible'));
